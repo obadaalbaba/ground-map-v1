@@ -157,6 +157,19 @@ function init() {
 	terrain.castShadow = false;
     scene.add( terrain );
 
+	// grid helper on horizontal XZ plane (y = 0)
+	const grid = new THREE.GridHelper( 10, 20, 0x444444, 0x222222 );
+	grid.position.y = 0.0;
+	grid.renderOrder = 1;
+	const gridMaterials = Array.isArray( grid.material ) ? grid.material : [ grid.material ];
+	for ( const material of gridMaterials ) {
+		material.depthWrite = false;
+		material.depthTest = true;
+		material.transparent = true;
+		material.opacity = 0.6;
+	}
+	scene.add( grid );
+
     
 
     // water removed
