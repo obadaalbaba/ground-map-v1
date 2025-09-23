@@ -162,7 +162,7 @@ function init() {
 	const params = { terrainOffset: 2.0 };
 	terrain.position.y = params.terrainOffset;
 	const gui = new GUI();
-	gui.add( params, 'terrainOffset', - 10, 10, 0.1 ).name( 'Terrain Y' ).onChange( ( v ) => {
+	gui.add( params, 'terrainOffset', 0, 5, 0.1 ).name( 'Terrain Y' ).onChange( ( v ) => {
 		terrain.position.y = v;
 	} );
 
