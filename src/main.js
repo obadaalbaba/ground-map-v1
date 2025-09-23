@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { mx_noise_float, color, cross, float, transformNormalToView, positionLocal, sign, Fn, varying, vec3, Loop, smoothstep } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
 
 let camera, scene, renderer, controls;
 
@@ -155,10 +156,18 @@ function init() {
     const terrain = new THREE.Mesh( geometry, material );
 	terrain.receiveShadow = false;
 	terrain.castShadow = false;
-    scene.add( terrain );
+	scene.add( terrain );
 
-	// grid helper on horizontal XZ plane (y = 0)
-	const grid = new THREE.GridHelper( 10, 20, 0x444444, 0x222222 );
+	// GUI: user-controlled vertical offset for terrain
+	const params = { terrainOffset: 2.0 };
+	terrain.position.y = params.terrainOffset;
+	const gui = new GUI();
+	gui.add( params, 'terrainOffset', - 10, 10, 0.1 ).name( 'Terrain Y' ).onChange( ( v ) => {
+		terrain.position.y = v;
+	} );
+
+	// grid helper on horizontal XZ plane (y = 0) — moderate size and contrast
+	const grid = new THREE.GridHelper( 30, 60, 0x888888, 0x444444 );
 	grid.position.y = 0.0;
 	grid.renderOrder = 1;
 	const gridMaterials = Array.isArray( grid.material ) ? grid.material : [ grid.material ];
@@ -166,7 +175,7 @@ function init() {
 		material.depthWrite = false;
 		material.depthTest = true;
 		material.transparent = true;
-		material.opacity = 0.6;
+		material.opacity = 0.8;
 	}
 	scene.add( grid );
 
