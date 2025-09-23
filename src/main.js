@@ -54,6 +54,7 @@ function init() {
         roughness: 0.5,
         color: '#85d534'
     } );
+	material.side = THREE.DoubleSide;
 
     const noiseIterations = uniform( 3 );
     const positionFrequency = uniform( 0.175 );
