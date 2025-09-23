@@ -55,6 +55,8 @@ function init() {
         color: '#85d534'
     } );
 	material.side = THREE.DoubleSide;
+	material.transparent = true;
+	material.opacity = 0.75;
 
     const noiseIterations = float( 2 );
     const positionFrequency = float( 0.1 );
