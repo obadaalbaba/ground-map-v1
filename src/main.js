@@ -35,7 +35,7 @@ function init() {
 
     const directionalLight = new THREE.DirectionalLight( '#ffffff', 2 );
     directionalLight.position.set( 6.25, 3, 4 );
-    directionalLight.castShadow = true;
+	directionalLight.castShadow = false;
     directionalLight.shadow.mapSize.set( 1024, 1024 );
     directionalLight.shadow.camera.near = 0.1;
     directionalLight.shadow.camera.far = 30;
@@ -56,10 +56,10 @@ function init() {
     } );
 	material.side = THREE.DoubleSide;
 
-    const noiseIterations = uniform( 3 );
-    const positionFrequency = uniform( 0.175 );
+    const noiseIterations = uniform( 2 );
+    const positionFrequency = uniform( 0.1 );
     const warpFrequency = uniform( 6 );
-    const warpStrength = uniform( 1 );
+    const warpStrength = uniform( 0.3 );
     const strength = uniform( 10 );
     const offset = uniform( vec2( 0, 0 ) );
     const normalLookUpShift = uniform( 0.01 );
@@ -154,8 +154,8 @@ function init() {
     geometry.rotateX( - Math.PI * 0.5 );
 
     const terrain = new THREE.Mesh( geometry, material );
-    terrain.receiveShadow = true;
-    terrain.castShadow = true;
+	terrain.receiveShadow = false;
+	terrain.castShadow = false;
     scene.add( terrain );
 
     // debug
@@ -198,7 +198,7 @@ function init() {
 
     renderer = new THREE.WebGPURenderer( { antialias: true } );
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.shadowMap.enabled = true;
+	renderer.shadowMap.enabled = false;
     renderer.setPixelRatio( window.devicePixelRatio );
     renderer.setSize( window.innerWidth, window.innerHeight );
     renderer.setAnimationLoop( animate );
