@@ -1,6 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { mx_noise_float, color, cross, dot, float, transformNormalToView, positionLocal, sign, step, Fn, uniform, varying, vec2, vec3, Loop, smoothstep } from 'three/tsl';
-import { GUI } from 'lil-gui';
+import { mx_noise_float, color, cross, float, transformNormalToView, positionLocal, sign, Fn, varying, vec3, Loop, smoothstep } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
@@ -16,7 +15,7 @@ function init() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color( 0x201919 );
 
-    const gui = new GUI();
+    
 
     // environment
 
@@ -56,24 +55,21 @@ function init() {
     } );
 	material.side = THREE.DoubleSide;
 
-    const noiseIterations = uniform( 2 );
-    const positionFrequency = uniform( 0.1 );
-    const warpFrequency = uniform( 20 );
-    const warpStrength = uniform( 0.3 );
-    const strength = uniform( 10 );
-    const offset = uniform( vec2( 0, 0 ) );
-    const normalLookUpShift = uniform( 0.01 );
-    const colorLow = uniform( color( '#0077ff' ) );
-    const colorHigh = uniform( color( '#ff0044' ) );
-    const minHeight = uniform( - 2 );
-    const maxHeight = uniform( 6 );
+    const noiseIterations = float( 2 );
+    const positionFrequency = float( 0.1 );
+    const warpFrequency = float( 20 );
+    const warpStrength = float( 0.3 );
+    const strength = float( 10 );
+    const normalLookUpShift = float( 0.01 );
+    const minHeight = float( - 2 );
+    const maxHeight = float( 6 );
 
     const vNormal = varying( vec3() );
     const vPosition = varying( vec3() );
 
     const terrainElevation = Fn( ( [ position ] ) => {
 
-        const warpedPosition = position.add( offset ).toVar();
+        const warpedPosition = position.toVar();
         warpedPosition.addAssign( mx_noise_float( warpedPosition.mul( positionFrequency ).mul( warpFrequency ), 1, 0 ).mul( warpStrength ) );
 
         const elevation = float( 0 ).toVar();
@@ -116,7 +112,7 @@ function init() {
 
         // varyings
 
-        vPosition.assign( position.add( vec3( offset.x, 0, offset.y ) ) );
+        vPosition.assign( position );
 
         return position;
 
@@ -161,20 +157,7 @@ function init() {
 	terrain.castShadow = false;
     scene.add( terrain );
 
-    // debug
-
-    const terrainGui = gui.addFolder( '🏔️ terrain' );
-
-    terrainGui.add( noiseIterations, 'value', 0, 10, 1 ).name( 'noiseIterations' );
-    terrainGui.add( positionFrequency, 'value', 0, 1, 0.001 ).name( 'positionFrequency' );
-    terrainGui.add( strength, 'value', 0, 20, 0.001 ).name( 'strength' );
-    terrainGui.add( warpFrequency, 'value', 0, 20, 0.001 ).name( 'warpFrequency' );
-    terrainGui.add( warpStrength, 'value', 0, 2, 0.001 ).name( 'warpStrength' );
-
-    terrainGui.add( minHeight, 'value', - 20, 0, 0.01 ).name( 'minHeight' );
-    terrainGui.add( maxHeight, 'value', 0, 20, 0.01 ).name( 'maxHeight' );
-    terrainGui.addColor( { color: colorLow.value.getHexString( THREE.SRGBColorSpace ) }, 'color' ).name( 'lowColor' ).onChange( value => colorLow.value.set( value ) );
-    terrainGui.addColor( { color: colorHigh.value.getHexString( THREE.SRGBColorSpace ) }, 'color' ).name( 'highColor' ).onChange( value => colorHigh.value.set( value ) );
+    
 
     // water removed
 
