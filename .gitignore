@@ -1,0 +1,48 @@
+# Node dependencies
+node_modules/
+
+# Build outputs
+build/
+dist/
+.out/
+.cache/
+.tmp/
+.temp/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Coverage
+coverage/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor settings
+.vscode/
+.idea/
+
+# Tooling caches
+.parcel-cache/
+.svelte-kit/
+.storybook/
+
+# Hosting/platform
+.vercel/
+.netlify/
+
+# Misc
+*.pid
+*.seed
+*.tgz
