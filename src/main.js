@@ -206,7 +206,7 @@ function init() {
     // controls
 
     controls = new OrbitControls( camera, renderer.domElement );
-    controls.maxPolarAngle = Math.PI * 0.45;
+	controls.maxPolarAngle = Math.PI;
     controls.target.y = - 0.5;
     controls.enableDamping = true;
     controls.minDistance = 0.1;
