@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu';
-import { mx_noise_float, color, cross, dot, float, transformNormalToView, positionLocal, sign, step, Fn, uniform, varying, vec2, vec3, Loop } from 'three/tsl';
+import { mx_noise_float, color, cross, dot, float, transformNormalToView, positionLocal, sign, step, Fn, uniform, varying, vec2, vec3, Loop, smoothstep } from 'three/tsl';
 import { GUI } from 'lil-gui';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
-let camera, scene, renderer, controls, drag;
+let camera, scene, renderer, controls;
 
 init();
 
@@ -58,15 +58,15 @@ function init() {
 
     const noiseIterations = uniform( 2 );
     const positionFrequency = uniform( 0.1 );
-    const warpFrequency = uniform( 6 );
+    const warpFrequency = uniform( 20 );
     const warpStrength = uniform( 0.3 );
     const strength = uniform( 10 );
     const offset = uniform( vec2( 0, 0 ) );
     const normalLookUpShift = uniform( 0.01 );
-    const colorSand = uniform( color( '#ffe894' ) );
-    const colorGrass = uniform( color( '#85d534' ) );
-    const colorSnow = uniform( color( '#ffffff' ) );
-    const colorRock = uniform( color( '#bfbd8d' ) );
+    const colorLow = uniform( color( '#0077ff' ) );
+    const colorHigh = uniform( color( '#ff0044' ) );
+    const minHeight = uniform( - 2 );
+    const maxHeight = uniform( 6 );
 
     const vNormal = varying( vec3() );
     const vPosition = varying( vec3() );
@@ -126,23 +126,26 @@ function init() {
 
     material.colorNode = Fn( () => {
 
-        const finalColor = colorSand.toVar();
+        // Normalize height to 0..1 between minHeight and maxHeight
+        const t = vPosition.y.sub( minHeight ).div( maxHeight.sub( minHeight ) ).clamp( 0.0, 1.0 );
 
-        // grass
+        // Multi-stop gradient resembling common elevation ramps
+        const c0 = color( '#2c7bb6' ); // blue
+        const c1 = color( '#abd9e9' ); // cyan
+        const c2 = color( '#ffffbf' ); // yellow
+        const c3 = color( '#fdae61' ); // orange
+        const c4 = color( '#d7191c' ); // red
 
-        const grassMix = step( - 0.06, vPosition.y );
-        finalColor.assign( grassMix.mix( finalColor, colorGrass ) );
+        // Progressive mixing with smooth transitions across stops
+        const m01 = smoothstep( 0.0, 0.25, t );
+        const m12 = smoothstep( 0.25, 0.5, t );
+        const m23 = smoothstep( 0.5, 0.75, t );
+        const m34 = smoothstep( 0.75, 1.0, t );
 
-        // rock
-
-        const rockMix = step( 0.5, dot( vNormal, vec3( 0, 1, 0 ) ) ).oneMinus().mul( step( - 0.06, vPosition.y ) );
-        finalColor.assign( rockMix.mix( finalColor, colorRock ) );
-
-        // snow
-
-        const snowThreshold = mx_noise_float( vPosition.xz.mul( 25 ), 1, 0 ).mul( 0.1 ).add( 0.45 );
-        const snowMix = step( snowThreshold, vPosition.y );
-        finalColor.assign( snowMix.mix( finalColor, colorSnow ) );
+        const col01 = m01.mix( c0, c1 );
+        const col12 = m12.mix( col01, c2 );
+        const col23 = m23.mix( col12, c3 );
+        const finalColor = m34.mix( col23, c4 );
 
         return finalColor;
 
@@ -168,31 +171,12 @@ function init() {
     terrainGui.add( warpFrequency, 'value', 0, 20, 0.001 ).name( 'warpFrequency' );
     terrainGui.add( warpStrength, 'value', 0, 2, 0.001 ).name( 'warpStrength' );
 
-    terrainGui.addColor( { color: colorSand.value.getHexString( THREE.SRGBColorSpace ) }, 'color' ).name( 'colorSand' ).onChange( value => colorSand.value.set( value ) );
-    terrainGui.addColor( { color: colorGrass.value.getHexString( THREE.SRGBColorSpace ) }, 'color' ).name( 'colorGrass' ).onChange( value => colorGrass.value.set( value ) );
-    terrainGui.addColor( { color: colorSnow.value.getHexString( THREE.SRGBColorSpace ) }, 'color' ).name( 'colorSnow' ).onChange( value => colorSnow.value.set( value ) );
-    terrainGui.addColor( { color: colorRock.value.getHexString( THREE.SRGBColorSpace ) }, 'color' ).name( 'colorRock' ).onChange( value => colorRock.value.set( value ) );
+    terrainGui.add( minHeight, 'value', - 20, 0, 0.01 ).name( 'minHeight' );
+    terrainGui.add( maxHeight, 'value', 0, 20, 0.01 ).name( 'maxHeight' );
+    terrainGui.addColor( { color: colorLow.value.getHexString( THREE.SRGBColorSpace ) }, 'color' ).name( 'lowColor' ).onChange( value => colorLow.value.set( value ) );
+    terrainGui.addColor( { color: colorHigh.value.getHexString( THREE.SRGBColorSpace ) }, 'color' ).name( 'highColor' ).onChange( value => colorHigh.value.set( value ) );
 
-    // water
-
-    const water = new THREE.Mesh(
-        new THREE.PlaneGeometry( 10, 10, 1, 1 ),
-        new THREE.MeshPhysicalMaterial( {
-            transmission: 1,
-            roughness: 0.5,
-            ior: 1.333,
-            color: '#4db2ff'
-        } )
-    );
-    water.rotation.x = - Math.PI * 0.5;
-    water.position.y = - 0.1;
-    scene.add( water );
-
-    const waterGui = gui.addFolder( '💧 water' );
-
-    waterGui.add( water.material, 'roughness', 0, 1, 0.01 );
-    waterGui.add( water.material, 'ior' ).min( 1 ).max( 2 ).step( 0.001 );
-    waterGui.addColor( { color: water.material.color.getHexString( THREE.SRGBColorSpace ) }, 'color' ).name( 'color' ).onChange( value => water.material.color.set( value ) );
+    // water removed
 
     // renderer
 
@@ -213,96 +197,6 @@ function init() {
     controls.minDistance = 0.1;
     controls.maxDistance = 50;
 
-    // drag
-
-    drag = {};
-    drag.screenCoords = new THREE.Vector2();
-    drag.prevWorldCoords = new THREE.Vector3();
-    drag.worldCoords = new THREE.Vector3();
-    drag.raycaster = new THREE.Raycaster();
-    drag.down = false;
-    drag.hover = false;
-
-    drag.object = new THREE.Mesh( new THREE.PlaneGeometry( 10, 10, 1, 1 ), new THREE.MeshBasicMaterial() );
-    drag.object.rotation.x = - Math.PI * 0.5;
-    drag.object.visible = false;
-    scene.add( drag.object );
-
-    drag.getIntersect = () => {
-
-        drag.raycaster.setFromCamera( drag.screenCoords, camera );
-        const intersects = drag.raycaster.intersectObject( drag.object );
-        if ( intersects.length )
-            return intersects[ 0 ];
-
-        return null;
-
-    };
-
-    drag.update = () => {
-
-        const intersect = drag.getIntersect();
-
-        if ( intersect ) {
-
-            drag.hover = true;
-
-            if ( ! drag.down )
-                renderer.domElement.style.cursor = 'grab';
-
-        } else {
-
-            drag.hover = false;
-            renderer.domElement.style.cursor = 'default';
-
-        }
-
-        if ( drag.hover && drag.down ) {
-
-            drag.worldCoords.copy( intersect.point );
-            const delta = drag.prevWorldCoords.sub( drag.worldCoords );
-
-            offset.value.x += delta.x;
-            offset.value.y += delta.z;
-
-        }
-
-        drag.prevWorldCoords.copy( drag.worldCoords );
-
-    };
-
-    window.addEventListener( 'pointermove', ( event ) => {
-
-        drag.screenCoords.x = ( event.clientX / window.innerWidth - 0.5 ) * 2;
-        drag.screenCoords.y = - ( event.clientY / window.innerHeight - 0.5 ) * 2;
-
-    } );
-
-    window.addEventListener( 'pointerdown', () => {
-
-        if ( drag.hover ) {
-
-            renderer.domElement.style.cursor = 'grabbing';
-            controls.enabled = false;
-            drag.down = true;
-            drag.object.scale.setScalar( 10 );
-
-            const intersect = drag.getIntersect();
-            drag.prevWorldCoords.copy( intersect.point );
-            drag.worldCoords.copy( intersect.point );
-
-        }
-
-    } );
-
-    window.addEventListener( 'pointerup', () => {
-
-        drag.down = false;
-        controls.enabled = true;
-        drag.object.scale.setScalar( 1 );
-
-    } );
-
     window.addEventListener( 'resize', onWindowResize );
 
 }
@@ -320,7 +214,7 @@ async function animate() {
 
     controls.update();
 
-    drag.update();
+    
 
     renderer.render( scene, camera );
 
