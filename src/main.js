@@ -8,6 +8,12 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 let camera, scene, renderer, controls;
 
+// FPS counter variables
+let fps = 0;
+let frameCount = 0;
+let lastTime = performance.now();
+let fpsElement;
+
 init();
 
 function init() {
@@ -232,6 +238,9 @@ function init() {
 
     window.addEventListener( 'resize', onWindowResize );
 
+    // Initialize FPS counter
+    fpsElement = document.getElementById('fps-counter');
+
 }
 
 function onWindowResize() {
@@ -247,7 +256,19 @@ async function animate() {
 
     controls.update();
 
+    // Calculate FPS
+    frameCount++;
+    const currentTime = performance.now();
+    const deltaTime = currentTime - lastTime;
     
+    if (deltaTime >= 1000) { // Update FPS every second
+        fps = Math.round((frameCount * 1000) / deltaTime);
+        if (fpsElement) {
+            fpsElement.textContent = `FPS: ${fps}`;
+        }
+        frameCount = 0;
+        lastTime = currentTime;
+    }
 
     renderer.render( scene, camera );
 
