@@ -24,12 +24,18 @@ let copperOreModel = null;
 let copperOreModelHigh = null;
 let copperOreModelLow = null;
 
+// Compass variables
+let compass = null;
+let compassGroup = null;
+let compassElement = null;
+
 // GUI parameters - moved to global scope
 let params = {
     terrainOffset: 2.0,
     showCopperOre: true,
     lodDistance: 12.0,  // Better default distance
-    enableLOD: true
+    enableLOD: true,
+    showCompass: true
 };
 
 init();
@@ -285,6 +291,11 @@ function init() {
 	} );
 	gui.add( params, 'enableLOD' ).name( 'Enable LOD' );
 	gui.add( params, 'lodDistance', 1, 20, 0.5 ).name( 'LOD Distance' );
+	gui.add( params, 'showCompass' ).name( 'Show Compass' ).onChange( ( show ) => {
+		if (compassElement) {
+			compassElement.style.display = show ? 'flex' : 'none';
+		}
+	} );
 
 	// grid helper on horizontal XZ plane (y = 0) — moderate size and contrast
 	const grid = new THREE.GridHelper( 30, 60, 0x888888, 0x444444 );
@@ -327,6 +338,110 @@ function init() {
     // Initialize FPS counter
     fpsElement = document.getElementById('fps-counter');
 
+    // Create 2D compass overlay
+    createCompass2D();
+
+}
+
+function createCompass2D() {
+    // Create compass HTML element
+    compassElement = document.createElement('div');
+    compassElement.id = 'compass';
+    compassElement.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #2a2a2a 0%, #1a1a1a 70%, #0a0a0a 100%);
+        border: 3px solid #444;
+        box-shadow: 0 0 20px rgba(0,0,0,0.8), inset 0 0 10px rgba(255,255,255,0.1);
+        z-index: 1000;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: Arial, sans-serif;
+        font-weight: bold;
+        color: #ff0000;
+        font-size: 18px;
+        text-shadow: 0 0 5px rgba(255,0,0,0.8);
+    `;
+    
+    // Create compass face with cardinal directions
+    const compassFace = document.createElement('div');
+    compassFace.style.cssText = `
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        overflow: hidden;
+    `;
+    
+    // Create direction markers
+    const directions = [
+        { name: 'N', angle: 0, color: '#ff0000' },
+        { name: 'E', angle: 90, color: '#ffffff' },
+        { name: 'S', angle: 180, color: '#ffffff' },
+        { name: 'W', angle: 270, color: '#ffffff' }
+    ];
+    
+    directions.forEach(dir => {
+        const marker = document.createElement('div');
+        marker.textContent = dir.name;
+        marker.style.cssText = `
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(${dir.angle}deg) translateY(-45px) rotate(-${dir.angle}deg);
+            color: ${dir.color};
+            font-size: ${dir.name === 'N' ? '16px' : '12px'};
+            font-weight: bold;
+            text-shadow: 0 0 3px currentColor;
+            pointer-events: none;
+        `;
+        compassFace.appendChild(marker);
+    });
+    
+    // Create compass needle
+    const needle = document.createElement('div');
+    needle.style.cssText = `
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 4px;
+        height: 40px;
+        background: linear-gradient(to top, #ff0000, #ff4444);
+        transform-origin: bottom center;
+        transform: translate(-50%, -100%);
+        border-radius: 2px;
+        box-shadow: 0 0 5px rgba(255,0,0,0.6);
+        z-index: 10;
+    `;
+    compassFace.appendChild(needle);
+    
+    // Create center dot
+    const centerDot = document.createElement('div');
+    centerDot.style.cssText = `
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 8px;
+        height: 8px;
+        background: #666;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 20;
+        box-shadow: 0 0 3px rgba(0,0,0,0.8);
+    `;
+    compassFace.appendChild(centerDot);
+    
+    compassElement.appendChild(compassFace);
+    document.body.appendChild(compassElement);
+    
+    compass = compassElement;
+    console.log('2D Compass overlay created');
 }
 
 function onWindowResize() {
@@ -361,6 +476,25 @@ async function animate() {
             scene.add(copperOreModel);
             
             console.log(`LOD: Switched to ${useHighDetail ? 'HIGH' : 'LOW'} detail at distance ${distance.toFixed(1)}`);
+        }
+    }
+
+    // Update compass rotation based on camera orientation
+    if (compass && compassElement) {
+        // Get camera's world direction (where it's looking)
+        const cameraDirection = new THREE.Vector3();
+        camera.getWorldDirection(cameraDirection);
+        
+        // Calculate the angle the camera is facing (in XZ plane)
+        const angle = Math.atan2(cameraDirection.x, cameraDirection.z);
+        
+        // Convert to degrees and rotate the compass face
+        const degrees = angle * (180 / Math.PI);
+        
+        // Rotate the compass face to show correct orientation
+        const compassFace = compassElement.querySelector('div');
+        if (compassFace) {
+            compassFace.style.transform = `rotate(${degrees}deg)`;
         }
     }
 
