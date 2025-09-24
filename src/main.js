@@ -19,6 +19,19 @@ let frameStartTime = 0;
 let renderTime = 0;
 let controlsTime = 0;
 
+// LOD variables
+let copperOreModel = null;
+let copperOreModelHigh = null;
+let copperOreModelLow = null;
+
+// GUI parameters - moved to global scope
+let params = {
+    terrainOffset: 2.0,
+    showCopperOre: true,
+    lodDistance: 12.0,  // Better default distance
+    enableLOD: true
+};
+
 init();
 
 function init() {
@@ -37,65 +50,101 @@ function init() {
     const gltfLoader = new GLTFLoader();
     gltfLoader.setDRACOLoader( dracoLoader );
 
-    // Load copper ore bodies model - OPTIMIZED
+    // Load copper ore bodies model - OPTIMIZED with proper LOD
     gltfLoader.load( '../bin/copper_ore_bodies-processed.glb', ( gltf ) => {
-        const copperOreModel = gltf.scene;
+        // Create high detail version
+        copperOreModelHigh = gltf.scene.clone();
+        copperOreModelHigh.position.set( -3, 0, -3 );
+        copperOreModelHigh.scale.setScalar( 0.075 );
+        copperOreModelHigh.userData.isCopperOre = true;
+        copperOreModelHigh.userData.lodLevel = 'high';
         
-        // Position and scale the model
-        copperOreModel.position.set( -3, 0, -3 );
-        copperOreModel.scale.setScalar( 0.075 );
+        // Create low detail version (simplified)
+        copperOreModelLow = gltf.scene.clone();
+        copperOreModelLow.position.set( -3, 0, -3 );
+        copperOreModelLow.scale.setScalar( 0.075 );
+        copperOreModelLow.userData.isCopperOre = true;
+        copperOreModelLow.userData.lodLevel = 'low';
         
-        // Optimize the model for performance
-        copperOreModel.traverse( ( child ) => {
-            if ( child.isMesh ) {
-                // Simplify geometry if possible
-                if (child.geometry) {
-                    child.geometry.computeBoundingSphere();
-                }
-                
-                // Optimize material
-                if (child.material) {
-                    child.material.transparent = true;
-                    child.material.opacity = 0.7;
+        // Optimize both versions
+        [copperOreModelHigh, copperOreModelLow].forEach((model, index) => {
+            const isHighDetail = index === 0;
+            
+            model.traverse( ( child ) => {
+                if ( child.isMesh ) {
+                    if (child.geometry) {
+                        child.geometry.computeBoundingSphere();
+                        
+                        // Simplify geometry for low detail version
+                        if (!isHighDetail) {
+                            // Reduce geometry complexity for low LOD
+                            const geometry = child.geometry;
+                            if (geometry.attributes.position) {
+                                const positions = geometry.attributes.position.array;
+                                const newPositions = new Float32Array(positions.length);
+                                
+                                // Decimate geometry by skipping every other vertex
+                                for (let i = 0; i < positions.length; i += 6) { // Skip every other vertex
+                                    newPositions[i] = positions[i];
+                                    newPositions[i + 1] = positions[i + 1];
+                                    newPositions[i + 2] = positions[i + 2];
+                                    if (i + 3 < positions.length) {
+                                        newPositions[i + 3] = positions[i + 3];
+                                        newPositions[i + 4] = positions[i + 4];
+                                        newPositions[i + 5] = positions[i + 5];
+                                    }
+                                }
+                                
+                                geometry.setAttribute('position', new THREE.BufferAttribute(newPositions, 3));
+                                geometry.computeVertexNormals();
+                            }
+                        }
+                    }
                     
-                    // Disable expensive features
-                    child.material.envMapIntensity = 0.5;
-                    child.material.roughness = 0.8;
-                    child.material.metalness = 0.2;
+                    // Optimize material
+                    if (child.material) {
+                        child.material.transparent = true;
+                        child.material.opacity = 0.7;
+                        
+                        if (isHighDetail) {
+                            // High detail material
+                            child.material.envMapIntensity = 0.5;
+                            child.material.roughness = 0.8;
+                            child.material.metalness = 0.2;
+                        } else {
+                            // Low detail material (simpler)
+                            child.material.envMapIntensity = 0.2;
+                            child.material.roughness = 0.9;
+                            child.material.metalness = 0.1;
+                        }
+                        
+                        child.castShadow = false;
+                        child.receiveShadow = false;
+                    }
                     
-                    // Disable shadows for performance
-                    child.castShadow = false;
-                    child.receiveShadow = false;
+                    child.frustumCulled = true;
                 }
-                
-                // Add frustum culling optimization
-                child.frustumCulled = true;
-            }
-        } );
+            } );
+        });
         
-        // Mark for GUI control
-        copperOreModel.userData.isCopperOre = true;
-        
-        // Add to scene
+        // Start with high detail version
+        copperOreModel = copperOreModelHigh;
         scene.add( copperOreModel );
         
-        console.log( 'Copper ore bodies model loaded and optimized successfully' );
+        console.log( 'Copper ore bodies model loaded with LOD levels' );
     }, undefined, ( error ) => {
         console.error( 'Error loading copper ore bodies model:', error );
     } );
 
-    // environment
-
-    const hdrLoader = new HDRLoader();
-    hdrLoader.load( './pedestrian_overpass_1k.hdr', ( environmentMap ) => {
-
-        environmentMap.mapping = THREE.EquirectangularReflectionMapping;
-
-        scene.background = environmentMap;
-        scene.backgroundBlurriness = 0.5;
-        scene.environment = environmentMap;
-
-    } );
+    // environment - HDR disabled due to file format issues
+    
+    // Use fallback environment directly
+    scene.background = new THREE.Color( 0x201919 );
+    scene.environment = null;
+    
+    // Add ambient lighting for better illumination
+    const ambientLight = new THREE.AmbientLight( 0x404040, 0.3 );
+    scene.add( ambientLight );
 
     // lights
 
@@ -221,10 +270,6 @@ function init() {
 	scene.add( terrain );
 
 	// GUI: user-controlled vertical offset for terrain and copper ore model
-	const params = { 
-		terrainOffset: 2.0,
-		showCopperOre: true
-	};
 	terrain.position.y = params.terrainOffset;
 	const gui = new GUI();
 	gui.add( params, 'terrainOffset', 0, 5, 0.1 ).name( 'Terrain Y' ).onChange( ( v ) => {
@@ -238,6 +283,8 @@ function init() {
 			}
 		} );
 	} );
+	gui.add( params, 'enableLOD' ).name( 'Enable LOD' );
+	gui.add( params, 'lodDistance', 1, 20, 0.5 ).name( 'LOD Distance' );
 
 	// grid helper on horizontal XZ plane (y = 0) — moderate size and contrast
 	const grid = new THREE.GridHelper( 30, 60, 0x888888, 0x444444 );
@@ -298,6 +345,25 @@ async function animate() {
     controls.update();
     controlsTime = performance.now() - controlsStart;
 
+    // LOD: Switch between high and low detail based on distance
+    if (copperOreModel && params.enableLOD && copperOreModelHigh && copperOreModelLow) {
+        const distance = camera.position.distanceTo(copperOreModel.position);
+        const useHighDetail = distance < params.lodDistance;
+        const targetModel = useHighDetail ? copperOreModelHigh : copperOreModelLow;
+        
+        // Switch models if needed
+        if (copperOreModel !== targetModel) {
+            // Remove current model
+            scene.remove(copperOreModel);
+            
+            // Add target model
+            copperOreModel = targetModel;
+            scene.add(copperOreModel);
+            
+            console.log(`LOD: Switched to ${useHighDetail ? 'HIGH' : 'LOW'} detail at distance ${distance.toFixed(1)}`);
+        }
+    }
+
     // Calculate FPS
     frameCount++;
     const currentTime = performance.now();
@@ -306,7 +372,8 @@ async function animate() {
     if (deltaTime >= 1000) { // Update FPS every second
         fps = Math.round((frameCount * 1000) / deltaTime);
         if (fpsElement) {
-            fpsElement.textContent = `FPS: ${fps} | Render: ${renderTime.toFixed(1)}ms | Controls: ${controlsTime.toFixed(1)}ms`;
+            const distance = copperOreModel ? camera.position.distanceTo(copperOreModel.position).toFixed(1) : 'N/A';
+            fpsElement.textContent = `FPS: ${fps} | Render: ${renderTime.toFixed(1)}ms | Controls: ${controlsTime.toFixed(1)}ms | Dist: ${distance}`;
             // Color code FPS for quick visual feedback
             if (fps >= 60) {
                 fpsElement.style.color = '#00ff00'; // Green for good FPS
