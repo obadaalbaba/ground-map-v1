@@ -65,19 +65,13 @@ function init() {
 
     // lights
 
-    const directionalLight = new THREE.DirectionalLight( '#ffffff', 2 );
-    directionalLight.position.set( 6.25, 3, 4 );
-	directionalLight.castShadow = false;
-    directionalLight.shadow.mapSize.set( 1024, 1024 );
-    directionalLight.shadow.camera.near = 0.1;
-    directionalLight.shadow.camera.far = 30;
-    directionalLight.shadow.camera.top = 8;
-    directionalLight.shadow.camera.right = 8;
-    directionalLight.shadow.camera.bottom = - 8;
-    directionalLight.shadow.camera.left = - 8;
-    directionalLight.shadow.normalBias = 0.05;
-    directionalLight.shadow.bias = 0;
-    scene.add( directionalLight );
+    const directionalLight1 = new THREE.DirectionalLight( '#ffffff', 2 );
+    directionalLight1.position.set( 6.25, 3, 4 );
+	directionalLight1.castShadow = false;
+    const directionalLight2 = new THREE.DirectionalLight( '#ffffff', 2 );
+    directionalLight2.position.set( -6.25, -3, -4 );
+	directionalLight2.castShadow = false;
+    scene.add( directionalLight1, directionalLight2 );
 
     // terrain
 
