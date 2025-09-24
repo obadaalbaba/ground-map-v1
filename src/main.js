@@ -392,5 +392,3 @@ async function animate() {
     renderTime = performance.now() - renderStart;
 
 }
-
-
