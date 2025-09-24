@@ -34,6 +34,14 @@ function init() {
         copperOreModel.position.set( -3, 0, -3 );
         copperOreModel.scale.setScalar( 0.075 );
         
+        // Make the model slightly transparent
+        copperOreModel.traverse( ( child ) => {
+            if ( child.isMesh ) {
+                child.material.transparent = true;
+                child.material.opacity = 0.7; // Slightly transparent
+            }
+        } );
+        
         // Add to scene
         scene.add( copperOreModel );
         
