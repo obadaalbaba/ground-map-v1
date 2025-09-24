@@ -33,6 +33,9 @@ let compassElement = null;
 // Legend variables
 let legendElement = null;
 
+// Loading screen variables
+let loadingScreen = null;
+
 // GUI parameters - moved to global scope
 let params = {
     terrainOffset: 2.0,
@@ -46,6 +49,8 @@ let params = {
 init();
 
 function init() {
+    // Initialize loading screen
+    loadingScreen = document.getElementById('loading-screen');
 
     camera = new THREE.PerspectiveCamera( CAMERA.FOV, window.innerWidth / window.innerHeight, CAMERA.NEAR, CAMERA.FAR );
     camera.position.set( CAMERA.INITIAL_POSITION.x, CAMERA.INITIAL_POSITION.y, CAMERA.INITIAL_POSITION.z );
@@ -143,8 +148,13 @@ function init() {
         scene.add( copperOreModel );
         
         console.log( 'Copper ore bodies model loaded with LOD levels' );
+        
+        // Hide loading screen once model is loaded
+        hideLoadingScreen();
     }, undefined, ( error ) => {
         console.error( 'Error loading copper ore bodies model:', error );
+        // Hide loading screen even if there's an error
+        hideLoadingScreen();
     } );
 
     // environment - HDR disabled due to file format issues
@@ -527,6 +537,18 @@ function createColorLegend() {
     document.body.appendChild(legendElement);
     
     console.log('Color legend overlay created');
+}
+
+function hideLoadingScreen() {
+    if (loadingScreen) {
+        loadingScreen.classList.add('hidden');
+        // Remove the loading screen from DOM after animation completes
+        setTimeout(() => {
+            if (loadingScreen && loadingScreen.parentNode) {
+                loadingScreen.parentNode.removeChild(loadingScreen);
+            }
+        }, 500); // Match the CSS transition duration
+    }
 }
 
 function onWindowResize() {
