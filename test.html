@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Test - Ground Map</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+        #test-info {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div id="test-info">
+        <h3>Test Console</h3>
+        <div id="test-output"></div>
+    </div>
+    
+    <script type="module">
+        const output = document.getElementById('test-output');
+        
+        function log(message) {
+            console.log(message);
+            output.innerHTML += '<div>' + message + '</div>';
+        }
+        
+        log('Starting module test...');
+        
+        try {
+            // Test imports
+            log('Testing imports...');
+            const { SceneManager } = await import('./src/scene.js');
+            log('✓ SceneManager imported');
+            
+            const { TerrainManager } = await import('./src/terrain.js');
+            log('✓ TerrainManager imported');
+            
+            const { ModelManager } = await import('./src/model.js');
+            log('✓ ModelManager imported');
+            
+            const { UIManager } = await import('./src/ui.js');
+            log('✓ UIManager imported');
+            
+            const { PerformanceMonitor } = await import('./src/performance.js');
+            log('✓ PerformanceMonitor imported');
+            
+            log('All modules imported successfully!');
+            
+        } catch (error) {
+            log('❌ Error: ' + error.message);
+            console.error(error);
+        }
+    </script>
+</body>
+</html>
