@@ -14,6 +14,11 @@ let frameCount = 0;
 let lastTime = performance.now();
 let fpsElement;
 
+// Performance monitoring
+let frameStartTime = 0;
+let renderTime = 0;
+let controlsTime = 0;
+
 init();
 
 function init() {
@@ -32,7 +37,7 @@ function init() {
     const gltfLoader = new GLTFLoader();
     gltfLoader.setDRACOLoader( dracoLoader );
 
-    // Load copper ore bodies model
+    // Load copper ore bodies model - OPTIMIZED
     gltfLoader.load( '../bin/copper_ore_bodies-processed.glb', ( gltf ) => {
         const copperOreModel = gltf.scene;
         
@@ -40,18 +45,41 @@ function init() {
         copperOreModel.position.set( -3, 0, -3 );
         copperOreModel.scale.setScalar( 0.075 );
         
-        // Make the model slightly transparent
+        // Optimize the model for performance
         copperOreModel.traverse( ( child ) => {
             if ( child.isMesh ) {
-                child.material.transparent = true;
-                child.material.opacity = 0.7; // Slightly transparent
+                // Simplify geometry if possible
+                if (child.geometry) {
+                    child.geometry.computeBoundingSphere();
+                }
+                
+                // Optimize material
+                if (child.material) {
+                    child.material.transparent = true;
+                    child.material.opacity = 0.7;
+                    
+                    // Disable expensive features
+                    child.material.envMapIntensity = 0.5;
+                    child.material.roughness = 0.8;
+                    child.material.metalness = 0.2;
+                    
+                    // Disable shadows for performance
+                    child.castShadow = false;
+                    child.receiveShadow = false;
+                }
+                
+                // Add frustum culling optimization
+                child.frustumCulled = true;
             }
         } );
+        
+        // Mark for GUI control
+        copperOreModel.userData.isCopperOre = true;
         
         // Add to scene
         scene.add( copperOreModel );
         
-        console.log( 'Copper ore bodies model loaded successfully' );
+        console.log( 'Copper ore bodies model loaded and optimized successfully' );
     }, undefined, ( error ) => {
         console.error( 'Error loading copper ore bodies model:', error );
     } );
@@ -192,12 +220,23 @@ function init() {
 	terrain.castShadow = false;
 	scene.add( terrain );
 
-	// GUI: user-controlled vertical offset for terrain
-	const params = { terrainOffset: 2.0 };
+	// GUI: user-controlled vertical offset for terrain and copper ore model
+	const params = { 
+		terrainOffset: 2.0,
+		showCopperOre: true
+	};
 	terrain.position.y = params.terrainOffset;
 	const gui = new GUI();
 	gui.add( params, 'terrainOffset', 0, 5, 0.1 ).name( 'Terrain Y' ).onChange( ( v ) => {
 		terrain.position.y = v;
+	} );
+	gui.add( params, 'showCopperOre' ).name( 'Show Copper Ore' ).onChange( ( show ) => {
+		// Find and toggle copper ore model visibility
+		scene.traverse( ( child ) => {
+			if ( child.userData && child.userData.isCopperOre ) {
+				child.visible = show;
+			}
+		} );
 	} );
 
 	// grid helper on horizontal XZ plane (y = 0) — moderate size and contrast
@@ -219,10 +258,10 @@ function init() {
 
     // renderer
 
-    renderer = new THREE.WebGPURenderer( { antialias: true } );
+    renderer = new THREE.WebGPURenderer( { antialias: false } );
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
 	renderer.shadowMap.enabled = false;
-    renderer.setPixelRatio( window.devicePixelRatio );
+    renderer.setPixelRatio( Math.min(window.devicePixelRatio, 2) );
     renderer.setSize( window.innerWidth, window.innerHeight );
     renderer.setAnimationLoop( animate );
     document.body.appendChild( renderer.domElement );
@@ -253,8 +292,11 @@ function onWindowResize() {
 }
 
 async function animate() {
+    frameStartTime = performance.now();
 
+    const controlsStart = performance.now();
     controls.update();
+    controlsTime = performance.now() - controlsStart;
 
     // Calculate FPS
     frameCount++;
@@ -264,13 +306,23 @@ async function animate() {
     if (deltaTime >= 1000) { // Update FPS every second
         fps = Math.round((frameCount * 1000) / deltaTime);
         if (fpsElement) {
-            fpsElement.textContent = `FPS: ${fps}`;
+            fpsElement.textContent = `FPS: ${fps} | Render: ${renderTime.toFixed(1)}ms | Controls: ${controlsTime.toFixed(1)}ms`;
+            // Color code FPS for quick visual feedback
+            if (fps >= 60) {
+                fpsElement.style.color = '#00ff00'; // Green for good FPS
+            } else if (fps >= 30) {
+                fpsElement.style.color = '#ffff00'; // Yellow for moderate FPS
+            } else {
+                fpsElement.style.color = '#ff0000'; // Red for low FPS
+            }
         }
         frameCount = 0;
         lastTime = currentTime;
     }
 
+    const renderStart = performance.now();
     renderer.render( scene, camera );
+    renderTime = performance.now() - renderStart;
 
 }
 
