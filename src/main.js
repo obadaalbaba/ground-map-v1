@@ -3,6 +3,8 @@ import { mx_noise_float, color, cross, float, transformNormalToView, positionLoc
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 let camera, scene, renderer, controls;
 
@@ -16,7 +18,29 @@ function init() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color( 0x201919 );
 
-    
+    // Setup DRACOLoader and GLTFLoader for compressed models
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath( 'https://www.gstatic.com/draco/versioned/decoders/1.5.6/' );
+    dracoLoader.setWorkerLimit( 1 );
+
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader( dracoLoader );
+
+    // Load copper ore bodies model
+    gltfLoader.load( '../bin/copper_ore_bodies-processed.glb', ( gltf ) => {
+        const copperOreModel = gltf.scene;
+        
+        // Position and scale the model
+        copperOreModel.position.set( -3, 0, -3 );
+        copperOreModel.scale.setScalar( 0.075 );
+        
+        // Add to scene
+        scene.add( copperOreModel );
+        
+        console.log( 'Copper ore bodies model loaded successfully' );
+    }, undefined, ( error ) => {
+        console.error( 'Error loading copper ore bodies model:', error );
+    } );
 
     // environment
 
