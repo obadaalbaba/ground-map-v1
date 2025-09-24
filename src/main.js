@@ -5,6 +5,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { CAMERA, LIGHTING, TERRAIN, MODEL, UI, PERFORMANCE, CONTROLS } from './constants.js';
 
 let camera, scene, renderer, controls;
 
@@ -46,8 +47,8 @@ init();
 
 function init() {
 
-    camera = new THREE.PerspectiveCamera( 35, window.innerWidth / window.innerHeight, 0.1, 100 );
-    camera.position.set( - 10, 8, - 2.2 );
+    camera = new THREE.PerspectiveCamera( CAMERA.FOV, window.innerWidth / window.innerHeight, CAMERA.NEAR, CAMERA.FAR );
+    camera.position.set( CAMERA.INITIAL_POSITION.x, CAMERA.INITIAL_POSITION.y, CAMERA.INITIAL_POSITION.z );
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color( 0x201919 );
@@ -64,15 +65,15 @@ function init() {
     gltfLoader.load( '../bin/copper_ore_bodies-processed.glb', ( gltf ) => {
         // Create high detail version
         copperOreModelHigh = gltf.scene.clone();
-        copperOreModelHigh.position.set( -3, 0, -3 );
-        copperOreModelHigh.scale.setScalar( 0.075 );
+        copperOreModelHigh.position.set( MODEL.COPPER_ORE.POSITION.x, MODEL.COPPER_ORE.POSITION.y, MODEL.COPPER_ORE.POSITION.z );
+        copperOreModelHigh.scale.setScalar( MODEL.COPPER_ORE.SCALE );
         copperOreModelHigh.userData.isCopperOre = true;
         copperOreModelHigh.userData.lodLevel = 'high';
         
         // Create low detail version (simplified)
         copperOreModelLow = gltf.scene.clone();
-        copperOreModelLow.position.set( -3, 0, -3 );
-        copperOreModelLow.scale.setScalar( 0.075 );
+        copperOreModelLow.position.set( MODEL.COPPER_ORE.POSITION.x, MODEL.COPPER_ORE.POSITION.y, MODEL.COPPER_ORE.POSITION.z );
+        copperOreModelLow.scale.setScalar( MODEL.COPPER_ORE.SCALE );
         copperOreModelLow.userData.isCopperOre = true;
         copperOreModelLow.userData.lodLevel = 'low';
         
@@ -114,18 +115,18 @@ function init() {
                     // Optimize material
                     if (child.material) {
                         child.material.transparent = true;
-                        child.material.opacity = 0.7;
+                        child.material.opacity = MODEL.COPPER_ORE.OPACITY;
                         
                         if (isHighDetail) {
                             // High detail material
-                            child.material.envMapIntensity = 0.5;
-                            child.material.roughness = 0.8;
-                            child.material.metalness = 0.2;
+                            child.material.envMapIntensity = MODEL.COPPER_ORE.HIGH_DETAIL.ENV_MAP_INTENSITY;
+                            child.material.roughness = MODEL.COPPER_ORE.HIGH_DETAIL.ROUGHNESS;
+                            child.material.metalness = MODEL.COPPER_ORE.HIGH_DETAIL.METALNESS;
                         } else {
                             // Low detail material (simpler)
-                            child.material.envMapIntensity = 0.2;
-                            child.material.roughness = 0.9;
-                            child.material.metalness = 0.1;
+                            child.material.envMapIntensity = MODEL.COPPER_ORE.LOW_DETAIL.ENV_MAP_INTENSITY;
+                            child.material.roughness = MODEL.COPPER_ORE.LOW_DETAIL.ROUGHNESS;
+                            child.material.metalness = MODEL.COPPER_ORE.LOW_DETAIL.METALNESS;
                         }
                         
                         child.castShadow = false;
@@ -153,38 +154,38 @@ function init() {
     scene.environment = null;
     
     // Add ambient lighting for better illumination
-    const ambientLight = new THREE.AmbientLight( 0x404040, 0.3 );
+    const ambientLight = new THREE.AmbientLight( LIGHTING.AMBIENT.COLOR, LIGHTING.AMBIENT.INTENSITY );
     scene.add( ambientLight );
 
     // lights
 
-    const directionalLight1 = new THREE.DirectionalLight( '#ffffff', 2 );
-    directionalLight1.position.set( 6.25, 3, 4 );
+    const directionalLight1 = new THREE.DirectionalLight( LIGHTING.DIRECTIONAL.COLOR, LIGHTING.DIRECTIONAL.INTENSITY );
+    directionalLight1.position.set( LIGHTING.DIRECTIONAL.POSITION_1.x, LIGHTING.DIRECTIONAL.POSITION_1.y, LIGHTING.DIRECTIONAL.POSITION_1.z );
 	directionalLight1.castShadow = false;
-    const directionalLight2 = new THREE.DirectionalLight( '#ffffff', 2 );
-    directionalLight2.position.set( -6.25, -3, -4 );
+    const directionalLight2 = new THREE.DirectionalLight( LIGHTING.DIRECTIONAL.COLOR, LIGHTING.DIRECTIONAL.INTENSITY );
+    directionalLight2.position.set( LIGHTING.DIRECTIONAL.POSITION_2.x, LIGHTING.DIRECTIONAL.POSITION_2.y, LIGHTING.DIRECTIONAL.POSITION_2.z );
 	directionalLight2.castShadow = false;
     scene.add( directionalLight1, directionalLight2 );
 
     // terrain
 
     const material = new THREE.MeshStandardNodeMaterial( {
-        metalness: 0,
-        roughness: 0.5,
-        color: '#85d534'
+        metalness: TERRAIN.MATERIAL.METALNESS,
+        roughness: TERRAIN.MATERIAL.ROUGHNESS,
+        color: TERRAIN.MATERIAL.COLOR
     } );
 	material.side = THREE.DoubleSide;
 	material.transparent = true;
-	material.opacity = 0.75;
+	material.opacity = TERRAIN.MATERIAL.OPACITY;
 
-    const noiseIterations = float( 2 );
-    const positionFrequency = float( 0.1 );
-    const warpFrequency = float( 20 );
-    const warpStrength = float( 0.3 );
-    const strength = float( 10 );
-    const normalLookUpShift = float( 0.01 );
-    const minHeight = float( - 2 );
-    const maxHeight = float( 6 );
+    const noiseIterations = float( TERRAIN.NOISE.ITERATIONS );
+    const positionFrequency = float( TERRAIN.NOISE.POSITION_FREQUENCY );
+    const warpFrequency = float( TERRAIN.NOISE.WARP_FREQUENCY );
+    const warpStrength = float( TERRAIN.NOISE.WARP_STRENGTH );
+    const strength = float( TERRAIN.NOISE.STRENGTH );
+    const normalLookUpShift = float( TERRAIN.NOISE.NORMAL_LOOKUP_SHIFT );
+    const minHeight = float( TERRAIN.NOISE.MIN_HEIGHT );
+    const maxHeight = float( TERRAIN.NOISE.MAX_HEIGHT );
 
     const vNormal = varying( vec3() );
     const vPosition = varying( vec3() );
@@ -269,7 +270,7 @@ function init() {
 
     } )();
 
-    const geometry = new THREE.PlaneGeometry( 10, 10, 500, 500 );
+    const geometry = new THREE.PlaneGeometry( TERRAIN.GEOMETRY.WIDTH, TERRAIN.GEOMETRY.HEIGHT, TERRAIN.GEOMETRY.SEGMENTS, TERRAIN.GEOMETRY.SEGMENTS );
     geometry.deleteAttribute( 'uv' );
     geometry.deleteAttribute( 'normal' );
     geometry.rotateX( - Math.PI * 0.5 );
@@ -307,7 +308,7 @@ function init() {
 	} );
 
 	// grid helper on horizontal XZ plane (y = 0) — moderate size and contrast
-	const grid = new THREE.GridHelper( 30, 60, 0x888888, 0x444444 );
+	const grid = new THREE.GridHelper( UI.GRID.SIZE, UI.GRID.DIVISIONS, UI.GRID.COLOR_1, UI.GRID.COLOR_2 );
 	grid.position.y = 0.0;
 	grid.renderOrder = 1;
 	const gridMaterials = Array.isArray( grid.material ) ? grid.material : [ grid.material ];
@@ -315,7 +316,7 @@ function init() {
 		material.depthWrite = false;
 		material.depthTest = true;
 		material.transparent = true;
-		material.opacity = 0.8;
+		material.opacity = UI.GRID.OPACITY;
 	}
 	scene.add( grid );
 
@@ -336,11 +337,11 @@ function init() {
     // controls
 
     controls = new OrbitControls( camera, renderer.domElement );
-	controls.maxPolarAngle = Math.PI;
-    controls.target.y = - 0.5;
+	controls.maxPolarAngle = CONTROLS.MAX_POLAR_ANGLE;
+    controls.target.y = CONTROLS.TARGET_Y;
     controls.enableDamping = true;
-    controls.minDistance = 0.1;
-    controls.maxDistance = 50;
+    controls.minDistance = CONTROLS.MIN_DISTANCE;
+    controls.maxDistance = CONTROLS.MAX_DISTANCE;
 
     window.addEventListener( 'resize', onWindowResize );
 
@@ -361,10 +362,10 @@ function createCompass2D() {
     compassElement.id = 'compass';
     compassElement.style.cssText = `
         position: fixed;
-        bottom: 20px;
-        right: 20px;
-        width: 120px;
-        height: 120px;
+        bottom: ${UI.COMPASS.POSITION.bottom};
+        right: ${UI.COMPASS.POSITION.right};
+        width: ${UI.COMPASS.SIZE}px;
+        height: ${UI.COMPASS.SIZE}px;
         border-radius: 50%;
         background: radial-gradient(circle, #2a2a2a 0%, #1a1a1a 70%, #0a0a0a 100%);
         border: 3px solid #444;
@@ -422,8 +423,8 @@ function createCompass2D() {
         position: absolute;
         top: 50%;
         left: 50%;
-        width: 4px;
-        height: 40px;
+        width: ${UI.COMPASS.NEEDLE.WIDTH}px;
+        height: ${UI.COMPASS.NEEDLE.HEIGHT}px;
         background: linear-gradient(to top, #ff0000, #ff4444);
         transform-origin: bottom center;
         transform: translate(-50%, -100%);
@@ -439,8 +440,8 @@ function createCompass2D() {
         position: absolute;
         top: 50%;
         left: 50%;
-        width: 8px;
-        height: 8px;
+        width: ${UI.COMPASS.CENTER_DOT.SIZE}px;
+        height: ${UI.COMPASS.CENTER_DOT.SIZE}px;
         background: #666;
         border-radius: 50%;
         transform: translate(-50%, -50%);
@@ -462,10 +463,10 @@ function createColorLegend() {
     legendElement.id = 'color-legend';
     legendElement.style.cssText = `
         position: fixed;
-        top: 50%;
-        left: 20px;
+        top: ${UI.LEGEND.POSITION.top};
+        left: ${UI.LEGEND.POSITION.left};
         transform: translateY(-50%);
-        width: 280px;
+        width: ${UI.LEGEND.WIDTH}px;
         background: rgba(20, 20, 20, 0.9);
         border: 2px solid #444;
         border-radius: 8px;
@@ -587,18 +588,18 @@ async function animate() {
     const currentTime = performance.now();
     const deltaTime = currentTime - lastTime;
     
-    if (deltaTime >= 1000) { // Update FPS every second
+    if (deltaTime >= PERFORMANCE.UPDATE_INTERVAL) { // Update FPS every second
         fps = Math.round((frameCount * 1000) / deltaTime);
         if (fpsElement) {
             const distance = copperOreModel ? camera.position.distanceTo(copperOreModel.position).toFixed(1) : 'N/A';
             fpsElement.textContent = `FPS: ${fps} | Render: ${renderTime.toFixed(1)}ms | Controls: ${controlsTime.toFixed(1)}ms | Dist: ${distance}`;
             // Color code FPS for quick visual feedback
-            if (fps >= 60) {
-                fpsElement.style.color = '#00ff00'; // Green for good FPS
-            } else if (fps >= 30) {
-                fpsElement.style.color = '#ffff00'; // Yellow for moderate FPS
+            if (fps >= PERFORMANCE.FPS_THRESHOLDS.GOOD) {
+                fpsElement.style.color = PERFORMANCE.FPS_COLORS.GOOD; // Green for good FPS
+            } else if (fps >= PERFORMANCE.FPS_THRESHOLDS.MODERATE) {
+                fpsElement.style.color = PERFORMANCE.FPS_COLORS.MODERATE; // Yellow for moderate FPS
             } else {
-                fpsElement.style.color = '#ff0000'; // Red for low FPS
+                fpsElement.style.color = PERFORMANCE.FPS_COLORS.LOW; // Red for low FPS
             }
         }
         frameCount = 0;
