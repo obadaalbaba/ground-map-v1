@@ -29,13 +29,17 @@ let compass = null;
 let compassGroup = null;
 let compassElement = null;
 
+// Legend variables
+let legendElement = null;
+
 // GUI parameters - moved to global scope
 let params = {
     terrainOffset: 2.0,
     showCopperOre: true,
     lodDistance: 12.0,  // Better default distance
     enableLOD: true,
-    showCompass: true
+    showCompass: true,
+    showLegend: true
 };
 
 init();
@@ -296,6 +300,11 @@ function init() {
 			compassElement.style.display = show ? 'flex' : 'none';
 		}
 	} );
+	gui.add( params, 'showLegend' ).name( 'Show Legend' ).onChange( ( show ) => {
+		if (legendElement) {
+			legendElement.style.display = show ? 'block' : 'none';
+		}
+	} );
 
 	// grid helper on horizontal XZ plane (y = 0) — moderate size and contrast
 	const grid = new THREE.GridHelper( 30, 60, 0x888888, 0x444444 );
@@ -340,6 +349,9 @@ function init() {
 
     // Create 2D compass overlay
     createCompass2D();
+    
+    // Create color legend overlay
+    createColorLegend();
 
 }
 
@@ -442,6 +454,78 @@ function createCompass2D() {
     
     compass = compassElement;
     console.log('2D Compass overlay created');
+}
+
+function createColorLegend() {
+    // Create legend HTML element
+    legendElement = document.createElement('div');
+    legendElement.id = 'color-legend';
+    legendElement.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 20px;
+        transform: translateY(-50%);
+        width: 280px;
+        background: rgba(20, 20, 20, 0.9);
+        border: 2px solid #444;
+        border-radius: 8px;
+        padding: 15px;
+        z-index: 1000;
+        font-family: Arial, sans-serif;
+        color: #fff;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+        backdrop-filter: blur(10px);
+    `;
+    
+    // Create legend content
+    const legendContent = document.createElement('div');
+    legendContent.innerHTML = `
+        <div style="margin-bottom: 10px;">
+            <h3 style="margin: 0 0 15px 0; color: #fff; font-size: 18px; text-align: center; font-weight: bold;">COPPER GRADE</h3>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 18px; height: 18px; background: #ff0000; border: 1px solid #666; border-radius: 2px;"></div>
+                    <div style="display: flex; flex-direction: column;">
+                        <span style="font-size: 13px; font-weight: bold; color: #fff;">>2% Cu</span>
+                        <span style="font-size: 11px; color: #ccc;">Very Rich</span>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 18px; height: 18px; background: #ff8800; border: 1px solid #666; border-radius: 2px;"></div>
+                    <div style="display: flex; flex-direction: column;">
+                        <span style="font-size: 13px; font-weight: bold; color: #fff;">1.5-2%</span>
+                        <span style="font-size: 11px; color: #ccc;">Rich Ore</span>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 18px; height: 18px; background: #ffff00; border: 1px solid #666; border-radius: 2px;"></div>
+                    <div style="display: flex; flex-direction: column;">
+                        <span style="font-size: 13px; font-weight: bold; color: #fff;">1-1.5%</span>
+                        <span style="font-size: 11px; color: #ccc;">Economic</span>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 18px; height: 18px; background: #00ff00; border: 1px solid #666; border-radius: 2px;"></div>
+                    <div style="display: flex; flex-direction: column;">
+                        <span style="font-size: 13px; font-weight: bold; color: #fff;">0.5-1%</span>
+                        <span style="font-size: 11px; color: #ccc;">Marginal</span>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 18px; height: 18px; background: #0088ff; border: 1px solid #666; border-radius: 2px;"></div>
+                    <div style="display: flex; flex-direction: column;">
+                        <span style="font-size: 13px; font-weight: bold; color: #fff;"><0.5%</span>
+                        <span style="font-size: 11px; color: #ccc;">Waste</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    legendElement.appendChild(legendContent);
+    document.body.appendChild(legendElement);
+    
+    console.log('Color legend overlay created');
 }
 
 function onWindowResize() {

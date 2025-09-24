@@ -26,4 +26,48 @@ canvas { display: block; }
   z-index: 1000;
 }
 
+#color-legend {
+  position: fixed;
+  top: 50%;
+  left: 20px;
+  transform: translateY(-50%);
+  width: 280px;
+  background: rgba(20, 20, 20, 0.9);
+  border: 2px solid #444;
+  border-radius: 8px;
+  padding: 15px;
+  z-index: 1000;
+  font-family: Arial, sans-serif;
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+
+#color-legend h3 {
+  margin: 0 0 10px 0;
+  color: #fff;
+  font-size: 16px;
+  text-align: center;
+}
+
+#color-legend .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+#color-legend .color-swatch {
+  width: 20px;
+  height: 15px;
+  border: 1px solid #555;
+  flex-shrink: 0;
+}
+
+#color-legend .legend-text {
+  font-size: 12px;
+  color: #fff;
+}
+
 
