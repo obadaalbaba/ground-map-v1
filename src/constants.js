@@ -60,6 +60,10 @@ export const MODEL = {
             ROUGHNESS: 0.9,
             METALNESS: 0.1
         }
+    },
+    DRACO: {
+        DECODER_PATH: 'https://www.gstatic.com/draco/versioned/decoders/1.5.6/',
+        WORKER_LIMIT: 1
     }
 };
 

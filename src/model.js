@@ -20,8 +20,8 @@ export class ModelManager {
     setupLoaders() {
         // Setup DRACOLoader and GLTFLoader for compressed models
         const dracoLoader = new DRACOLoader();
-        dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
-        dracoLoader.setWorkerLimit(1);
+        dracoLoader.setDecoderPath(MODEL.DRACO.DECODER_PATH);
+        dracoLoader.setWorkerLimit(MODEL.DRACO.WORKER_LIMIT);
 
         const gltfLoader = new GLTFLoader();
         gltfLoader.setDRACOLoader(dracoLoader);
