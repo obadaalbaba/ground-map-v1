@@ -30,7 +30,7 @@ export class ModelManager {
     }
 
     loadCopperOreModel(gltfLoader) {
-        gltfLoader.load('../bin/copper_ore_bodies-processed.glb', (gltf) => {
+        gltfLoader.load('/copper_ore_bodies-processed.glb', (gltf) => {
             this.createLODModels(gltf);
             this.hideLoadingScreen();
         }, undefined, (error) => {
