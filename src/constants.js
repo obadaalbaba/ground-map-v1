@@ -30,7 +30,7 @@ export const TERRAIN = {
     MATERIAL: {
         METALNESS: 0,
         ROUGHNESS: 0.5,
-        COLOR: '#85d534',
+        COLOR: '#6B5B47',
         OPACITY: 0.75
     },
     NOISE: {
@@ -99,6 +99,10 @@ export const PERFORMANCE = {
         LOW: '#ff0000'
     },
     UPDATE_INTERVAL: 1000
+};
+
+export const SCENE = {
+    BACKGROUND_COLOR: 0x201919
 };
 
 export const CONTROLS = {

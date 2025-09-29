@@ -37,8 +37,6 @@ export class TerrainManager {
         this.setupTerrainMaterial();
         console.log('Creating terrain geometry...');
         this.createTerrainGeometry();
-        console.log('Creating grid helper...');
-        this.createGridHelper();
         console.log('Terrain created successfully');
 
         return this.terrain;
@@ -53,6 +51,7 @@ export class TerrainManager {
         const normalLookUpShift = float(TERRAIN.NOISE.NORMAL_LOOKUP_SHIFT);
         const minHeight = float(TERRAIN.NOISE.MIN_HEIGHT);
         const maxHeight = float(TERRAIN.NOISE.MAX_HEIGHT);
+        
 
         const vNormal = varying(vec3());
         const vPosition = varying(vec3());
@@ -122,33 +121,7 @@ export class TerrainManager {
 
         this.material.normalNode = transformNormalToView(vNormal);
 
-        this.material.colorNode = Fn(() => {
-            // Normalize height to 0..1 between minHeight and maxHeight
-            const t = vPosition.y
-                .sub(minHeight)
-                .div(maxHeight.sub(minHeight))
-                .clamp(0.0, 1.0);
-
-            // Multi-stop gradient resembling common elevation ramps
-            const c0 = color('#2c7bb6'); // blue
-            const c1 = color('#abd9e9'); // cyan
-            const c2 = color('#ffffbf'); // yellow
-            const c3 = color('#fdae61'); // orange
-            const c4 = color('#d7191c'); // red
-
-            // Progressive mixing with smooth transitions across stops
-            const m01 = smoothstep(0.0, 0.25, t);
-            const m12 = smoothstep(0.25, 0.5, t);
-            const m23 = smoothstep(0.5, 0.75, t);
-            const m34 = smoothstep(0.75, 1.0, t);
-
-            const col01 = m01.mix(c0, c1);
-            const col12 = m12.mix(col01, c2);
-            const col23 = m23.mix(col12, c3);
-            const finalColor = m34.mix(col23, c4);
-
-            return finalColor;
-        })();
+        this.material.colorNode = color(TERRAIN.MATERIAL.COLOR); // Brown color from constants
     }
 
     createTerrainGeometry() {
@@ -168,28 +141,6 @@ export class TerrainManager {
         this.terrain.castShadow = false;
         this.scene.add(this.terrain);
         console.log('Terrain mesh added to scene:', this.terrain);
-    }
-
-    createGridHelper() {
-        // Grid helper on horizontal XZ plane (y = 0) — moderate size and contrast
-        const grid = new THREE.GridHelper(
-            UI.GRID.SIZE, 
-            UI.GRID.DIVISIONS, 
-            UI.GRID.COLOR_1, 
-            UI.GRID.COLOR_2
-        );
-        grid.position.y = 0.0;
-        grid.renderOrder = 1;
-        
-        const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material];
-        for (const material of gridMaterials) {
-            material.depthWrite = false;
-            material.depthTest = true;
-            material.transparent = true;
-            material.opacity = UI.GRID.OPACITY;
-        }
-        
-        this.scene.add(grid);
     }
 
     setPosition(y) {

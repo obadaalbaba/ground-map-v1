@@ -1,8 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { CAMERA, LIGHTING, CONTROLS } from './constants.js';
+import { CAMERA, LIGHTING, CONTROLS, SCENE, UI } from './constants.js';
 
 export class SceneManager {
     constructor() {
@@ -28,12 +27,13 @@ export class SceneManager {
         console.log('Camera position:', this.camera.position);
 
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x201919);
+        this.scene.background = new THREE.Color(SCENE.BACKGROUND_COLOR);
         console.log('Scene background color:', this.scene.background);
 
         this.setupLighting();
         this.setupRenderer();
         this.setupControls();
+        this.createGridHelper();
 
         console.log('Scene initialization complete');
         return {
@@ -113,6 +113,28 @@ export class SceneManager {
         this.camera.aspect = window.innerWidth / window.innerHeight;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    createGridHelper() {
+        // Grid helper on horizontal XZ plane (y = 0) — moderate size and contrast
+        const grid = new THREE.GridHelper(
+            UI.GRID.SIZE, 
+            UI.GRID.DIVISIONS, 
+            UI.GRID.COLOR_1, 
+            UI.GRID.COLOR_2
+        );
+        grid.position.y = 0.0;
+        grid.renderOrder = 1;
+        
+        const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material];
+        for (const material of gridMaterials) {
+            material.depthWrite = false;
+            material.depthTest = true;
+            material.transparent = true;
+            material.opacity = UI.GRID.OPACITY;
+        }
+        
+        this.scene.add(grid);
     }
 
     update() {
