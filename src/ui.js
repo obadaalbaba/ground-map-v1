@@ -11,7 +11,7 @@ export class UIManager {
         this.params = {
             terrainOffset: 2.0,
             showCopperOre: true,
-            lodDistance: 12.0,
+            lodDistance: 7.0,
             enableLOD: true,
             showCompass: true,
             showLegend: true
